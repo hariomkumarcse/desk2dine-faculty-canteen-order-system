@@ -1,1 +1,11 @@
- .DS_Store
+target/
+data/
+*.log
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+.metadata/
