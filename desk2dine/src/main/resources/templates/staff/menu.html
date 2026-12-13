@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Menu')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Canteen menu</h1>
+        <p class="text-muted mb-0">Add items, change prices and mark items as sold out. Faculty only see available items.</p>
+    </div>
+
+    <div class="card-soft mb-4">
+        <div class="card-head"><i class="bi bi-plus-circle"></i> Add a menu item</div>
+        <div class="card-body-pad">
+            <form th:action="@{/staff/menu}" method="post" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="name">Item name</label>
+                    <input type="text" id="name" name="name" class="form-control" maxlength="100" required placeholder="e.g. Veg Burger">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="category">Category</label>
+                    <input type="text" id="category" name="category" class="form-control" maxlength="60" required list="cats" placeholder="e.g. Snacks">
+                    <datalist id="cats">
+                        <option value="Beverages"></option><option value="Snacks"></option>
+                        <option value="Meals"></option><option value="Desserts"></option>
+                    </datalist>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="price">Price (₹)</label>
+                    <input type="number" id="price" name="price" class="form-control" min="0.01" step="0.01" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-brand w-100">Add item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card-soft">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 order-table">
+                <thead><tr><th>Item</th><th>Category</th><th style="width:220px">Price (₹)</th><th>Availability</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${items}">
+                    <td class="fw-semibold" th:text="${m.name}">Tea</td>
+                    <td><span class="text-muted" th:text="${m.category}">Beverages</span></td>
+                    <td>
+                        <form th:action="@{/staff/menu/{id}/price(id=${m.id})}" method="post" class="d-flex gap-2">
+                            <input type="number" name="price" class="form-control form-control-sm" min="0.01" step="0.01" th:value="${m.price}" required>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{/staff/menu/{id}/toggle(id=${m.id})}" method="post">
+                            <button type="submit" class="btn btn-sm" th:classappend="${m.available} ? 'btn-outline-success' : 'btn-outline-danger'"
+                                    th:title="${m.available} ? 'Click to mark as sold out' : 'Click to make available'">
+                                <i class="bi" th:classappend="${m.available} ? 'bi-check-circle' : 'bi-slash-circle'"></i>
+                                <span th:text="${m.available} ? 'Available' : 'Sold out'">Available</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

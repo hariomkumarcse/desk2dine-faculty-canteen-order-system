@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My orders')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Hello, <span th:text="${currentUser.fullName}">Faculty</span></h1>
+            <p class="text-muted mb-0">Order from the canteen and follow each order until it is paid and closed.</p>
+        </div>
+        <a th:href="@{/faculty/orders/new}" class="btn btn-brand btn-lg"><i class="bi bi-plus-lg me-1"></i>New order</a>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a th:href="@{/faculty/dashboard(filter='open')}" class="stat-card">
+                <div class="stat-icon tone-blue"><i class="bi bi-hourglass-split"></i></div>
+                <div><div class="stat-value" th:text="${stats['open']}">0</div><div class="stat-label">Open orders</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a th:href="@{/faculty/dashboard(filter='action')}" class="stat-card">
+                <div class="stat-icon tone-amber"><i class="bi bi-bell"></i></div>
+                <div><div class="stat-value" th:text="${stats['needsAction']}">0</div><div class="stat-label">Waiting for you</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon tone-red"><i class="bi bi-receipt"></i></div>
+                <div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(stats['due'], 1, 'COMMA', 2, 'POINT')}">₹0.00</div><div class="stat-label">Bills to pay</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon tone-green"><i class="bi bi-wallet2"></i></div>
+                <div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(stats['spent'], 1, 'COMMA', 2, 'POINT')}">₹0.00</div><div class="stat-label">Paid this month</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${stats['needsAction'] > 0 and filter != 'action'}" class="callout callout-action mb-4">
+        <i class="bi bi-bell-fill"></i>
+        <div>
+            <strong th:text="${stats['needsAction']} + (${stats['needsAction'] == 1} ? ' order needs' : ' orders need') + ' your attention.'">Orders need your attention.</strong>
+            Confirm receipt of delivered orders and pay billed ones.
+            <a th:href="@{/faculty/dashboard(filter='action')}" class="fw-semibold">Show them</a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="chip" th:classappend="${filter == 'open'} ? 'active'" th:href="@{/faculty/dashboard(filter='open')}">Open</a>
+        <a class="chip" th:classappend="${filter == 'action'} ? 'active'" th:href="@{/faculty/dashboard(filter='action')}">Waiting for me</a>
+        <a class="chip" th:classappend="${filter == 'closed'} ? 'active'" th:href="@{/faculty/dashboard(filter='closed')}">Closed</a>
+        <a class="chip" th:classappend="${filter == 'all'} ? 'active'" th:href="@{/faculty/dashboard(filter='all')}">All orders</a>
+    </div>
+
+    <div class="card-soft">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 order-table" th:if="${!orders.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Items</th>
+                    <th>Deliver to</th>
+                    <th>Placed</th>
+                    <th class="text-end">Amount</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${orders}" th:classappend="${o.status.awaitingFaculty} ? 'row-attn'">
+                    <td><a th:href="@{/faculty/orders/{id}(id=${o.id})}" class="fw-semibold text-decoration-none" th:text="${o.orderNumber}">D2D-00001</a></td>
+                    <td><span class="clamp-2" th:text="${o.itemSummary}">2 × Tea</span></td>
+                    <td th:text="${o.deliveryLocation}">Room 204</td>
+                    <td class="text-nowrap text-muted small" th:text="${#temporals.format(o.placedAt, 'dd MMM, hh:mm a')}">01 Jan, 10:00 AM</td>
+                    <td class="text-end text-nowrap">
+                        <span th:text="'₹' + ${#numbers.formatDecimal(o.displayAmount, 1, 'COMMA', 2, 'POINT')}">₹0.00</span>
+                        <div class="small text-muted" th:if="${o.billAmount == null and o.status.name() != 'CANCELLED'}">estimated</div>
+                    </td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${o.status})}"></span></td>
+                    <td class="text-end">
+                        <a th:if="${o.status.name() == 'DELIVERED'}" th:href="@{/faculty/orders/{id}(id=${o.id})}" class="btn btn-sm btn-accent">Confirm receipt</a>
+                        <a th:if="${o.status.name() == 'BILLED'}" th:href="@{/faculty/orders/{id}(id=${o.id})}" class="btn btn-sm btn-accent">Pay now</a>
+                        <a th:unless="${o.status.awaitingFaculty}" th:href="@{/faculty/orders/{id}(id=${o.id})}" class="btn btn-sm btn-outline-secondary">View</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${orders.isEmpty()}">
+            <i class="bi bi-bag"></i>
+            <p class="mt-2 mb-3">No orders to show here yet.</p>
+            <a th:href="@{/faculty/orders/new}" class="btn btn-brand">Place your first order</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

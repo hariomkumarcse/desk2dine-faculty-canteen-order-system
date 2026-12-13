@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create account')}"></head>
+<body>
+<div class="auth-wrap">
+    <section class="auth-hero">
+        <div class="d-flex align-items-center gap-2 mb-4">
+            <span class="brand-mark"><i class="bi bi-cup-hot-fill"></i></span>
+            <span class="fs-4 fw-bold">Desk2Dine</span>
+        </div>
+        <h1 class="display-6">Join Desk2Dine</h1>
+        <p class="lead opacity-75 mb-0">Create your faculty account to order from the campus canteen and keep a clear record of every bill.</p>
+    </section>
+
+    <section class="auth-form">
+        <div class="auth-card">
+            <h2 class="h3 fw-bold mb-1">Create faculty account</h2>
+            <p class="text-muted mb-4">It takes less than a minute.</p>
+
+            <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+                <div class="mb-3">
+                    <label class="form-label" for="fullName">Full name</label>
+                    <input type="text" id="fullName" th:field="*{fullName}" class="form-control" th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'" placeholder="Dr. Anita Sharma">
+                    <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="department">Department</label>
+                        <input type="text" id="department" th:field="*{department}" class="form-control" th:classappend="${#fields.hasErrors('department')} ? 'is-invalid'" placeholder="Computer Science">
+                        <div class="invalid-feedback" th:errors="*{department}"></div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="phone">Phone <span class="text-muted fw-normal">(optional)</span></label>
+                        <input type="tel" id="phone" th:field="*{phone}" class="form-control" th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'" placeholder="98765 43210">
+                        <div class="invalid-feedback" th:errors="*{phone}"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" th:field="*{username}" class="form-control" th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'" autocomplete="username">
+                    <div class="invalid-feedback" th:errors="*{username}"></div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="password">Password</label>
+                        <input type="password" id="password" th:field="*{password}" class="form-control" th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'" autocomplete="new-password">
+                        <div class="invalid-feedback" th:errors="*{password}"></div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="confirmPassword">Repeat password</label>
+                        <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="form-control" th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid'" autocomplete="new-password">
+                        <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-brand btn-lg w-100">Create account</button>
+            </form>
+
+            <p class="text-center mt-4 mb-0">Already registered? <a th:href="@{/login}" class="fw-semibold">Sign in</a></p>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

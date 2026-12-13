@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body>
+<div class="auth-wrap">
+    <section class="auth-hero">
+        <div class="d-flex align-items-center gap-2 mb-4">
+            <span class="brand-mark"><i class="bi bi-cup-hot-fill"></i></span>
+            <span class="fs-4 fw-bold">Desk2Dine</span>
+        </div>
+        <h1 class="display-6">Canteen at your desk.<br>Every order, tracked.</h1>
+        <p class="lead opacity-75 mb-0">Order tea, snacks and meals without leaving your cabin, and follow each order until the bill is settled.</p>
+        <ol class="flow-list">
+            <li><span class="num">1</span><span><strong>Placed</strong> - you order and choose where to deliver</span></li>
+            <li><span class="num">2</span><span><strong>Delivered</strong> - the canteen brings it over</span></li>
+            <li><span class="num">3</span><span><strong>Received</strong> - you acknowledge receipt</span></li>
+            <li><span class="num">4</span><span><strong>Billed</strong> - the canteen records the amount</span></li>
+            <li><span class="num">5</span><span><strong>Paid</strong> - you confirm payment</span></li>
+            <li><span class="num">6</span><span><strong>Completed</strong> - the canteen closes the order</span></li>
+        </ol>
+    </section>
+
+    <section class="auth-form">
+        <div class="auth-card">
+            <h2 class="h3 fw-bold mb-1">Welcome back</h2>
+            <p class="text-muted mb-4">Sign in to place or manage canteen orders.</p>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div th:if="${param.error}" class="alert alert-danger d-flex gap-2 align-items-center">
+                <i class="bi bi-exclamation-triangle-fill"></i><span>Incorrect username or password.</span>
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success d-flex gap-2 align-items-center">
+                <i class="bi bi-check-circle-fill"></i><span>You have been signed out.</span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" id="username" name="username" class="form-control form-control-lg" autofocus required autocomplete="username">
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" name="password" class="form-control form-control-lg" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-brand btn-lg w-100">Sign in</button>
+            </form>
+
+            <p class="text-center mt-4 mb-0">New faculty member? <a th:href="@{/register}" class="fw-semibold">Create an account</a></p>
+
+            <div th:if="${demoMode}" class="callout callout-wait mt-4">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                    <strong>Demo accounts</strong><br>
+                    Faculty: <code>faculty</code> / <code>faculty123</code><br>
+                    Canteen staff: <code>canteen</code> / <code>canteen123</code>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

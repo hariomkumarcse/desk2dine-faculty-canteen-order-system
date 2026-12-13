@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New order')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Place a canteen order</h1>
+        <p class="text-muted mb-0">Pick items from the menu, set the quantity and tell us where to deliver.</p>
+    </div>
+
+    <div th:if="${formError}" class="alert alert-danger d-flex gap-2 align-items-center">
+        <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${formError}">Problem</span>
+    </div>
+
+    <form th:action="@{/faculty/orders}" th:object="${orderForm}" method="post" id="orderForm">
+        <div id="hiddenLines"></div>
+
+        <div class="row g-4">
+            <!-- Menu -->
+            <div class="col-lg-7 col-xl-8">
+                <div class="card-soft card-body-pad">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                        <div class="position-relative flex-grow-1" style="min-width:200px;">
+                            <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted"></i>
+                            <input type="search" id="menuSearch" class="form-control ps-5" placeholder="Search the menu">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-1" id="catChips">
+                        <button type="button" class="chip active" data-cat="">All</button>
+                        <button type="button" class="chip" th:each="entry : ${menuByCategory}" th:data-cat="${entry.key}" th:text="${entry.key}">Snacks</button>
+                    </div>
+
+                    <div th:each="entry : ${menuByCategory}" class="menu-section" th:data-cat="${entry.key}">
+                        <div class="menu-cat-title" th:text="${entry.key}">Category</div>
+                        <div class="row g-3">
+                            <div class="col-sm-6 col-xl-4 menu-col" th:each="m : ${entry.value}" th:data-name="${#strings.toLowerCase(m.name)}">
+                                <div class="menu-card" th:data-id="${m.id}" th:data-name="${m.name}" th:data-price="${m.price}">
+                                    <div class="fw-semibold" th:text="${m.name}">Tea</div>
+                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                        <span class="price" th:text="'₹' + ${#numbers.formatDecimal(m.price, 1, 'COMMA', 2, 'POINT')}">₹15.00</span>
+                                        <button type="button" class="btn btn-sm btn-outline-success add-btn"><i class="bi bi-plus-lg"></i> Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="empty-state" th:if="${menuByCategory.isEmpty()}">
+                        <i class="bi bi-journal-x"></i>
+                        <p class="mt-2 mb-0">The menu is empty right now. Please check back soon.</p>
+                    </div>
+                    <div class="empty-state d-none" id="noMatch">
+                        <i class="bi bi-search"></i>
+                        <p class="mt-2 mb-0">No items match your search.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart & delivery details -->
+            <div class="col-lg-5 col-xl-4">
+                <div class="card-soft cart-panel">
+                    <div class="card-head"><i class="bi bi-basket2"></i> Your order</div>
+                    <div class="card-body-pad">
+                        <div id="cartEmpty" class="text-muted text-center py-3">Your basket is empty.<br><small>Add items from the menu.</small></div>
+                        <div id="cartList"></div>
+                        <div class="d-flex justify-content-between fw-bold fs-5 pt-3 mb-1">
+                            <span>Estimated total</span><span id="cartTotal">₹0.00</span>
+                        </div>
+                        <div class="small text-muted mb-3">The canteen records the final bill after delivery.</div>
+
+                        <div class="mb-3">
+                            <label for="deliveryLocation" class="form-label">Deliver to</label>
+                            <input type="text" id="deliveryLocation" th:field="*{deliveryLocation}" list="locationHints"
+                                   class="form-control" th:classappend="${#fields.hasErrors('deliveryLocation')} ? 'is-invalid'"
+                                   placeholder="e.g. Room 204, CS Block" required maxlength="200">
+                            <datalist id="locationHints">
+                                <option value="Staff Room"></option>
+                                <option value="HOD Office"></option>
+                                <option value="Principal Office"></option>
+                                <option value="Library"></option>
+                                <option value="Seminar Hall"></option>
+                                <option value="Examination Cell"></option>
+                            </datalist>
+                            <div class="invalid-feedback" th:errors="*{deliveryLocation}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="deliverBy" class="form-label">Needed by <span class="text-muted fw-normal">(optional)</span></label>
+                            <input type="time" id="deliverBy" th:field="*{deliverBy}" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                            <textarea id="notes" th:field="*{notes}" rows="2" maxlength="500" class="form-control"
+                                      th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid'"
+                                      placeholder="Less sugar, extra chutney, meeting at 4 PM..."></textarea>
+                            <div class="invalid-feedback" th:errors="*{notes}"></div>
+                        </div>
+                        <button type="submit" id="submitBtn" class="btn btn-brand btn-lg w-100" disabled>
+                            <i class="bi bi-send me-1"></i>Place order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script th:inline="javascript">
+(function () {
+    var initial = /*[[${initialCart}]]*/ [];
+    var cart = [];
+
+    function money(v) {
+        return '₹' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    function find(id) {
+        for (var i = 0; i < cart.length; i++) { if (cart[i].id === id) { return cart[i]; } }
+        return null;
+    }
+    function addItem(id, qty) {
+        var card = document.querySelector('.menu-card[data-id="' + id + '"]');
+        if (!card) { return; }
+        var existing = find(id);
+        if (existing) {
+            existing.qty = Math.min(100, existing.qty + qty);
+        } else {
+            cart.push({ id: id, name: card.dataset.name, price: parseFloat(card.dataset.price), qty: Math.min(100, qty) });
+        }
+        render();
+    }
+    function change(id, delta) {
+        var item = find(id);
+        if (!item) { return; }
+        item.qty += delta;
+        if (item.qty < 1) { cart = cart.filter(function (c) { return c.id !== id; }); }
+        if (item.qty > 100) { item.qty = 100; }
+        render();
+    }
+    function remove(id) {
+        cart = cart.filter(function (c) { return c.id !== id; });
+        render();
+    }
+
+    function render() {
+        var list = document.getElementById('cartList');
+        var hidden = document.getElementById('hiddenLines');
+        list.innerHTML = '';
+        hidden.innerHTML = '';
+        var total = 0;
+
+        cart.forEach(function (item, index) {
+            total += item.price * item.qty;
+
+            var row = document.createElement('div');
+            row.className = 'cart-row';
+
+            var info = document.createElement('div');
+            info.className = 'flex-grow-1';
+            var name = document.createElement('div');
+            name.className = 'fw-semibold';
+            name.textContent = item.name;
+            var each = document.createElement('small');
+            each.className = 'text-muted';
+            each.textContent = money(item.price) + ' each';
+            info.appendChild(name);
+            info.appendChild(each);
+
+            var stepper = document.createElement('div');
+            stepper.className = 'qty-stepper';
+            var minus = document.createElement('button');
+            minus.type = 'button'; minus.textContent = '−';
+            minus.setAttribute('aria-label', 'Decrease quantity');
+            minus.addEventListener('click', function () { change(item.id, -1); });
+            var qty = document.createElement('span');
+            qty.textContent = item.qty;
+            var plus = document.createElement('button');
+            plus.type = 'button'; plus.textContent = '+';
+            plus.setAttribute('aria-label', 'Increase quantity');
+            plus.addEventListener('click', function () { change(item.id, 1); });
+            stepper.appendChild(minus); stepper.appendChild(qty); stepper.appendChild(plus);
+
+            var lineTotal = document.createElement('div');
+            lineTotal.className = 'text-end fw-semibold';
+            lineTotal.style.minWidth = '70px';
+            lineTotal.textContent = money(item.price * item.qty);
+
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'btn btn-sm btn-link text-danger p-0';
+            del.setAttribute('aria-label', 'Remove item');
+            del.innerHTML = '<i class="bi bi-x-lg"></i>';
+            del.addEventListener('click', function () { remove(item.id); });
+
+            row.appendChild(info); row.appendChild(stepper); row.appendChild(lineTotal); row.appendChild(del);
+            list.appendChild(row);
+
+            var a = document.createElement('input');
+            a.type = 'hidden'; a.name = 'lines[' + index + '].menuItemId'; a.value = item.id;
+            var b = document.createElement('input');
+            b.type = 'hidden'; b.name = 'lines[' + index + '].quantity'; b.value = item.qty;
+            hidden.appendChild(a); hidden.appendChild(b);
+        });
+
+        document.getElementById('cartTotal').textContent = money(total);
+        document.getElementById('cartEmpty').classList.toggle('d-none', cart.length > 0);
+        document.getElementById('submitBtn').disabled = cart.length === 0;
+    }
+
+    document.querySelectorAll('.menu-card').forEach(function (card) {
+        card.querySelector('.add-btn').addEventListener('click', function () { addItem(card.dataset.id, 1); });
+    });
+
+    // Category chips + search
+    var activeCat = '';
+    function applyFilter() {
+        var q = document.getElementById('menuSearch').value.trim().toLowerCase();
+        var visibleCards = 0;
+        document.querySelectorAll('.menu-section').forEach(function (section) {
+            var catOk = !activeCat || section.dataset.cat === activeCat;
+            var shown = 0;
+            section.querySelectorAll('.menu-col').forEach(function (col) {
+                var ok = catOk && (!q || col.dataset.name.indexOf(q) !== -1);
+                col.classList.toggle('d-none', !ok);
+                if (ok) { shown++; }
+            });
+            section.classList.toggle('d-none', shown === 0);
+            visibleCards += shown;
+        });
+        var noMatch = document.getElementById('noMatch');
+        if (noMatch) { noMatch.classList.toggle('d-none', visibleCards > 0); }
+    }
+    document.querySelectorAll('#catChips .chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            document.querySelectorAll('#catChips .chip').forEach(function (c) { c.classList.remove('active'); });
+            chip.classList.add('active');
+            activeCat = chip.dataset.cat;
+            applyFilter();
+        });
+    });
+    document.getElementById('menuSearch').addEventListener('input', applyFilter);
+
+    // Restore the basket after a validation error or "order again"
+    initial.forEach(function (row) { addItem(String(row.id), row.qty); });
+    render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Orders')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Canteen orders</h1>
+            <p class="text-muted mb-0">Deliver, bill and close orders. This page refreshes itself every minute.</p>
+        </div>
+        <form method="get" th:action="@{/staff/dashboard}" class="d-flex gap-2" role="search">
+            <input type="hidden" name="status" th:value="${status}">
+            <input type="search" name="q" class="form-control" th:value="${q}" placeholder="Search faculty, room, item or order no.">
+            <button class="btn btn-brand" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+            <a th:href="@{/staff/dashboard(status='PLACED')}" class="stat-card">
+                <div class="stat-icon tone-blue"><i class="bi bi-bag-check"></i></div>
+                <div><div class="stat-value" th:text="${stats['toDeliver']}">0</div><div class="stat-label">To deliver</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg">
+            <a th:href="@{/staff/dashboard(status='RECEIVED')}" class="stat-card">
+                <div class="stat-icon tone-violet"><i class="bi bi-receipt"></i></div>
+                <div><div class="stat-value" th:text="${stats['toBill']}">0</div><div class="stat-label">To bill</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg">
+            <a th:href="@{/staff/dashboard(status='PAID')}" class="stat-card">
+                <div class="stat-icon tone-green"><i class="bi bi-patch-check"></i></div>
+                <div><div class="stat-value" th:text="${stats['toComplete']}">0</div><div class="stat-label">To complete</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="stat-card">
+                <div class="stat-icon tone-amber"><i class="bi bi-hourglass-split"></i></div>
+                <div><div class="stat-value" th:text="${stats['waitingOnFaculty']}">0</div><div class="stat-label">Waiting on faculty</div></div>
+            </div>
+        </div>
+        <div class="col-12 col-lg">
+            <div class="stat-card">
+                <div class="stat-icon tone-teal"><i class="bi bi-cash-stack"></i></div>
+                <div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(stats['collectedToday'], 1, 'COMMA', 2, 'POINT')}">₹0.00</div><div class="stat-label">Paid today</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="chip" th:classappend="${status == 'action'} ? 'active'" th:href="@{/staff/dashboard(status='action', q=${q})}"><i class="bi bi-bell"></i> Needs action</a>
+        <a class="chip" th:classappend="${status == 'open'} ? 'active'" th:href="@{/staff/dashboard(status='open', q=${q})}">All open</a>
+        <a class="chip" th:each="s : ${statuses}" th:classappend="${status.equalsIgnoreCase(s.name())} ? 'active'"
+           th:href="@{/staff/dashboard(status=${s.name()}, q=${q})}" th:text="${s.label}">Placed</a>
+        <a class="chip" th:classappend="${status == 'all'} ? 'active'" th:href="@{/staff/dashboard(status='all', q=${q})}">Everything</a>
+    </div>
+
+    <div class="card-soft">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 order-table" th:if="${!orders.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Faculty</th>
+                    <th>Items</th>
+                    <th>Deliver to</th>
+                    <th>Placed</th>
+                    <th class="text-end">Amount</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${orders}" th:classappend="${o.status.awaitingStaff} ? 'row-attn'">
+                    <td><a th:href="@{/staff/orders/{id}(id=${o.id})}" class="fw-semibold text-decoration-none" th:text="${o.orderNumber}">D2D-00001</a></td>
+                    <td>
+                        <div class="fw-semibold" th:text="${o.faculty.fullName}">Name</div>
+                        <div class="small text-muted" th:text="${o.faculty.department}">Dept</div>
+                    </td>
+                    <td><span class="clamp-2" th:text="${o.itemSummary}">2 × Tea</span></td>
+                    <td>
+                        <div th:text="${o.deliveryLocation}">Room</div>
+                        <div class="small text-muted" th:if="${o.deliverBy != null}">by <span th:text="${#temporals.format(o.deliverBy, 'hh:mm a')}">10:30 AM</span></div>
+                    </td>
+                    <td class="text-nowrap text-muted small" th:text="${#temporals.format(o.placedAt, 'dd MMM, hh:mm a')}">01 Jan, 10:00 AM</td>
+                    <td class="text-end text-nowrap" th:text="'₹' + ${#numbers.formatDecimal(o.displayAmount, 1, 'COMMA', 2, 'POINT')}">₹0.00</td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${o.status})}"></span></td>
+                    <td class="text-end text-nowrap">
+                        <form th:if="${o.status.name() == 'PLACED'}" th:action="@{/staff/orders/{id}/deliver(id=${o.id})}" method="post" class="d-inline">
+                            <input type="hidden" name="from" value="dashboard">
+                            <button type="submit" class="btn btn-sm btn-brand"><i class="bi bi-truck me-1"></i>Delivered</button>
+                        </form>
+                        <a th:if="${o.status.name() == 'RECEIVED'}" th:href="@{/staff/orders/{id}(id=${o.id})}" class="btn btn-sm btn-accent"><i class="bi bi-receipt me-1"></i>Generate bill</a>
+                        <form th:if="${o.status.name() == 'PAID'}" th:action="@{/staff/orders/{id}/complete(id=${o.id})}" method="post" class="d-inline">
+                            <input type="hidden" name="from" value="dashboard">
+                            <button type="submit" class="btn btn-sm btn-brand"><i class="bi bi-patch-check me-1"></i>Complete</button>
+                        </form>
+                        <a th:unless="${o.status.awaitingStaff}" th:href="@{/staff/orders/{id}(id=${o.id})}" class="btn btn-sm btn-outline-secondary">View</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${orders.isEmpty()}">
+            <i class="bi bi-inbox"></i>
+            <p class="mt-2 mb-0">Nothing here. You are all caught up.</p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    // Pick up new orders without anyone pressing refresh (skipped while the tab is hidden or the search box is in use).
+    setTimeout(function () {
+        var typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+        if (!document.hidden && !typing) { window.location.reload(); }
+    }, 60000);
+</script>
+</body>
+</html>
